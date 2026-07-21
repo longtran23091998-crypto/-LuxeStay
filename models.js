@@ -4,49 +4,78 @@
  * Vai trò: Quản lý thông tin và trạng thái phòng.
  * ==========================================
  */
+/**
+ * ==========================================
+ * CLASS: Room (客室 - Kyakushitsu)
+ * ==========================================
+ */
 export class Room {
-  // Đóng gói an toàn bằng Private Fields (プライベートプロパティ)
+  // Private fields bảo vệ tuyệt đối tính toàn vẹn dữ liệu
   #basePrice;
-  #isAvailable;
+  #isBooked;
 
   constructor(id, type, floor, basePrice) {
-    this.id = id;               // ID phòng (Ví dụ: "P101")
-    this.type = type;           // Loại phòng (Ví dụ: "Standard", "VIP")
-    this.floor = floor;         // Tầng mấy (Số nguyên)
+    this.id = id;               // ID phòng (VD: "P101")
+    this.type = type;           // Loại phòng (VD: "VIP", "Standard")
+    this.floor = floor;         // Tầng
     
-    // Sử dụng setter để lọc và gán giá trị hợp lệ
+    // Sử dụng setter để validate ngay từ khi khởi tạo
     this.basePrice = basePrice; 
-    this.#isAvailable = true;   // Mặc định phòng mới tạo luôn sẵn sàng đón khách
+    
+    // Mặc định phòng mới tạo chưa có ai đặt (isBooked = false)
+    this.#isBooked = false;     
   }
 
-  // Getter/Setter cho basePrice để lọc dữ liệu đầu vào
+  // --- GETTER & SETTER ---
+
+  // Getter để đọc giá phòng (không cho sửa trực tiếp)
   get basePrice() {
     return this.#basePrice;
   }
 
+  // Setter cho basePrice: BẮT BUỘC KHÔNG NHẬN GIÁ TRỊ ÂM
   set basePrice(newPrice) {
     if (typeof newPrice !== 'number' || newPrice < 0) {
-      throw new Error(`[Lỗi] Giá phòng không hợp lệ: ${newPrice}. Phải là số dương!`);
+      throw new Error(`[Lỗi Validation] Giá phòng không được là số âm hoặc sai định dạng: ${newPrice}`);
     }
     this.#basePrice = newPrice;
   }
 
-  // Getter cho trạng thái phòng (Chỉ cho phép đọc từ bên ngoài)
-  get isAvailable() {
-    return this.#isAvailable;
+  // Getter kiểm tra trạng thái phòng
+  get isBooked() {
+    return this.#isBooked;
   }
 
-  // Phương thức đổi trạng thái phòng (Hành vi nghiệp vụ rõ ràng)
+  // --- ACTION METHODS (HÀNH VI NGHIỆP VỤ) ---
+
+  /**
+   * Phương thức đặt phòng
+   * @returns {boolean} true nếu đặt thành công, ném lỗi nếu phòng đã bị đặt
+   */
   book() {
-    if (!this.#isAvailable) {
-      return false; // Phòng đã bị đặt trước đó
+    // Nếu phòng ĐÃ BỊ ĐẶT rồi -> Ném lỗi & Trả về false
+    if (this.#isBooked) {
+      console.warn(`[Cảnh báo] Phòng ${this.id} đã có khách đặt trước đó!`);
+      throw new Error(`Phòng ${this.id} đã bị đặt, không thể thực hiện giao dịch mới.`);
     }
-    this.#isAvailable = false;
+
+    // Nếu phòng trống -> Khóa phòng lại
+    this.#isBooked = true;
     return true;
   }
 
-  release() {
-    this.#isAvailable = true;
+  /**
+   * Phương thức hủy đặt phòng / Trả phòng
+   * @returns {boolean}
+   */
+  cancel() {
+    if (!this.#isBooked) {
+      console.warn(`[Cảnh báo] Phòng ${this.id} đang trống, không thể hủy đặt!`);
+      return false;
+    }
+
+    this.#isBooked = false;
+    return true;
   }
 }
 
