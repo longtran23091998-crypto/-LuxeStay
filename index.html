@@ -32,24 +32,47 @@
     <section id="client-view" class="view-section">
       <div class="section-header">
         <h2>Sơ Đồ Phòng Khách Sạn</h2>
-        <p>Chọn phòng để tiến hành đặt dịch vụ</p>
+        <p>Chọn phòng màu xanh để tiến hành đặt dịch vụ</p>
       </div>
 
-      <!-- Sơ đồ phòng dùng CSS Grid -->
-      <div id="room-matrix-grid" class="room-grid">
-        <!-- JS sẽ inject các thẻ Room Card vào đây -->
-        <div class="room-card available">
-          <h3>P101</h3>
-          <p class="room-type">Standard</p>
-          <p class="room-price">800.000 VNĐ</p>
-          <span class="status-badge">Trống</span>
-        </div>
-        <div class="room-card booked">
-          <h3>P102</h3>
-          <p class="room-type">Standard</p>
-          <p class="room-price">800.000 VNĐ</p>
-          <span class="status-badge">Đã đặt</span>
-        </div>
+      <!-- TASK 9: THANH TÌM KIẾM PHÒNG LIỀN KỀ CHO NHÓM / GIA ĐÌNH -->
+      <div class="group-search-box" style="margin-bottom: 15px; display: flex; gap: 10px; align-items: center;">
+        <label for="group-quantity"><strong>Đặt cho Nhóm/Gia đình:</strong></label>
+        <input type="number" id="group-quantity" min="1" max="10" placeholder="Số phòng..." style="padding: 6px; width: 100px;">
+        <button id="btn-suggest-group" style="padding: 6px 12px; background: #2563eb; color: white; border: none; borderRadius: 4px; cursor: pointer;">
+          🔍 Tìm phòng liền kề
+        </button>
+        <button id="btn-reset-highlight" style="padding: 6px 12px; background: #6b7280; color: white; border: none; borderRadius: 4px; cursor: pointer;">
+          Đặt lại sơ đồ
+        </button>
+      </div>
+
+      <!-- Sơ đồ phòng -->
+      <div id="room-matrix-grid" class="room-grid"></div>
+
+      <!-- FORM ĐẶT PHÒNG -->
+      <div id="booking-modal" class="booking-card hidden">
+        <h3>📋 Form Đặt Phòng: <span id="modal-room-id" class="text-highlight">P101</span></h3>
+        
+        <!-- Thẻ hiển thị thông báo lỗi/thành công bằng DOM -->
+        <div id="form-message" class="alert-message hidden"></div>
+
+        <form id="booking-form">
+          <div class="form-group">
+            <label for="customer-name">Tên khách hàng (*):</label>
+            <input type="text" id="customer-name" placeholder="Ví dụ: Nguyễn Văn A">
+          </div>
+
+          <div class="form-group">
+            <label for="customer-phone">Số điện thoại (*):</label>
+            <input type="text" id="customer-phone" placeholder="Ví dụ: 0901234567">
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Xác Nhận Đặt Phòng</button>
+            <button type="button" id="btn-cancel-booking" class="btn btn-secondary">Hủy</button>
+          </div>
+        </form>
       </div>
     </section>
 
@@ -60,7 +83,7 @@
         <p>Quản lý doanh thu và lịch sử giao dịch</p>
       </div>
 
-      <!-- Dashboard Cards (Dùng CSS Grid Auto-fit) -->
+      <!-- Dashboard Cards -->
       <div class="dashboard-stats">
         <div class="stat-card">
           <h4>Tổng Phòng</h4>
@@ -76,12 +99,11 @@
         </div>
       </div>
 
-      <!-- Lịch sử đặt phòng (Dùng Thẻ <table> chuẩn) -->
+      <!-- Lịch sử đặt phòng -->
       <div class="table-title">
         <h3>Lịch Sử Đặt Phòng</h3>
       </div>
       
-      <!-- Bọc div wrapper để kích hoạt overflow-x: auto trên Mobile -->
       <div class="table-responsive-wrapper">
         <table class="data-table">
           <thead>
@@ -112,7 +134,6 @@
 
   </main>
 
-  <!-- Thêm tập tin Script chính -->
   <script type="module" src="app.js"></script>
 </body>
 </html>

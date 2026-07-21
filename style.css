@@ -197,3 +197,93 @@ body {
     grid-template-columns: 1fr; /* Sơ đồ phòng cũng hiển thị 1 cột dọc */
   }
 }
+/* Màu sắc trạng thái phòng cho Task 6 */
+.bg-green {
+  border-left-color: #10b981 !important;
+}
+
+.bg-red {
+  border-left-color: #ef4444 !important;
+}
+
+.bg-red .status-badge {
+  background-color: #ef4444 !important;
+}
+
+.bg-green .status-badge {
+  background-color: #10b981 !important;
+}
+
+/* style.css (Thêm vào cuối file) */
+.booking-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-top: 2rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-top: 4px solid #2563eb;
+}
+
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.form-actions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.btn {
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.btn-primary { background-color: #2563eb; color: #fff; }
+.btn-secondary { background-color: #64748b; color: #fff; }
+
+.alert-message {
+  padding: 0.8rem;
+  border-radius: 4px;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.alert-message.error {
+  background-color: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+}
+
+.alert-message.success {
+  background-color: #f0fdf4;
+  color: #16a34a;
+  border: 1px solid #86efac;
+}
+
+.text-highlight { color: #2563eb; font-weight: bold; }
+/* Màu cho phòng được gợi ý nhóm */
+.room-card.bg-highlight {
+  background-color: #f59e0b !important; /* Màu vàng cam nổi bật */
+  color: #ffffff;
+  border: 2px solid #d97706;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+}
