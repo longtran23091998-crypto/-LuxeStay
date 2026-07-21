@@ -1,19 +1,93 @@
 // ==========================================
 // 1. IMPORT MODULES (Chỉ import 1 lần duy nhất ở đầu file)
 // ==========================================
-import { BookingSystem, Customer, Booking, generateRoomMatrix } from './models.js';
+import { BookingSystem, Customer, Booking, Room, generateRoomMatrix } from './models.js';
 
 // ==========================================
-// 2. KHỞI TẠO STATE HỆ THỐNG
+// 2. CONSTANTS & LOCALSTORAGE KEYS
 // ==========================================
-// Mảng lưu lịch sử giao dịch (Hóa đơn)
-const bookingHistory = [];
+const STORAGE_KEYS = {
+  ROOM_MATRIX: 'HOTEL_ROOM_MATRIX',
+  BOOKING_HISTORY: 'HOTEL_BOOKING_HISTORY',
+  CUSTOMERS_DATA: 'HOTEL_CUSTOMERS_DATA'
+};
+
+// Biến lưu trữ Chart Instance toàn cục để quản lý Lifecycle (Tránh lỗi Canvas already in use)
+let revenueChartInstance = null;
+
+// ==========================================
+// 3. KHỞI TẠO STATE HỆ THỐNG (Chuyển sang let để có thể Re-instantiate khi F5)
+// ==========================================
+let bookingHistory = [];
+let roomMatrix = [];
+let customersData = [
+  { id: 'CUST-001', name: 'Nguyễn Văn A', phone: '0901234567', referredBy: null },
+  { id: 'CUST-002', name: 'Trần Thị B', phone: '0902222222', referredBy: 'CUST-001' },
+  { id: 'CUST-003', name: 'Lê Văn C', phone: '0903333333', referredBy: 'CUST-002' },
+  { id: 'CUST-004', name: 'Phạm Văn D', phone: '0904444444', referredBy: 'CUST-003' },
+];
+
 const system = new BookingSystem();
-const roomMatrix = generateRoomMatrix(3, 5);
 let selectedRoom = null; // Biến tạm lưu phòng đang được chọn đặt
 
 // ==========================================
-// 3. LẤY CÁC PHẦN TỬ DOM
+// 4. STORAGE PERSISTENCE (LƯU & KHÔI PHỤC DỮ LIỆU)
+// ==========================================
+
+/**
+ * Hàm saveData(): Lưu toàn bộ state hiện tại xuống localStorage dưới dạng JSON string
+ */
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.ROOM_MATRIX, JSON.stringify(roomMatrix));
+    localStorage.setItem(STORAGE_KEYS.BOOKING_HISTORY, JSON.stringify(bookingHistory));
+    localStorage.setItem(STORAGE_KEYS.CUSTOMERS_DATA, JSON.stringify(customersData));
+    console.log("💾 [STORAGE] Đã lưu dữ liệu thành công xuống localStorage!");
+  } catch (error) {
+    console.error("❌ [STORAGE] Lỗi khi lưu dữ liệu xuống localStorage:", error);
+  }
+}
+
+/**
+ * Hàm loadData(): Đọc JSON từ localStorage & Re-instantiate lại Instance
+ * @returns {boolean} True nếu khôi phục thành công, False nếu không có data cũ
+ */
+function loadData() {
+  const rawMatrixJSON = localStorage.getItem(STORAGE_KEYS.ROOM_MATRIX);
+  const rawHistoryJSON = localStorage.getItem(STORAGE_KEYS.BOOKING_HISTORY);
+  const rawCustomersJSON = localStorage.getItem(STORAGE_KEYS.CUSTOMERS_DATA);
+
+  if (!rawMatrixJSON) {
+    return false; // Chưa từng có dữ liệu lưu trữ
+  }
+
+  try {
+    // 1. Khôi phục Khách hàng
+    if (rawCustomersJSON) {
+      customersData = JSON.parse(rawCustomersJSON);
+    }
+
+    // 2. RE-INSTANTIATION MA TRẬN PHÒNG 2D (Chuyển Plain Object -> Instance của Room)
+    const rawMatrix = JSON.parse(rawMatrixJSON);
+    roomMatrix = rawMatrix.map(floor => {
+      return floor.map(rawRoom => Room.fromJSON(rawRoom));
+    });
+
+    // 3. RE-INSTANTIATION LỊCH SỬ GIAO DỊCH (BOOKING HISTORY)
+    if (rawHistoryJSON) {
+      bookingHistory = JSON.parse(rawHistoryJSON);
+    }
+
+    console.log("🔄 [STORAGE] Đã khôi phục thành công các Instance từ localStorage!");
+    return true;
+  } catch (error) {
+    console.error("❌ [STORAGE] Lỗi khi khôi phục dữ liệu từ localStorage:", error);
+    return false;
+  }
+}
+
+// ==========================================
+// 5. LẤY CÁC PHẦN TỬ DOM
 // ==========================================
 const clientView = document.getElementById('client-view');
 const adminView = document.getElementById('admin-view');
@@ -33,6 +107,9 @@ const inputGroupQuantity = document.getElementById('group-quantity');
 const btnSuggestGroup = document.getElementById('btn-suggest-group');
 const btnResetHighlight = document.getElementById('btn-reset-highlight');
 
+// Elements cho Task 11 (Dropdown Sắp xếp Doanh thu)
+const selectSortRevenue = document.getElementById('select-sort-revenue');
+
 // ==========================================
 // FEATURE 1: SPA NAVIGATION (CHUYỂN VIEW CLIENT / ADMIN)
 // ==========================================
@@ -50,7 +127,8 @@ btnViewAdmin.addEventListener('click', () => {
   btnViewClient.classList.remove('active');
   
   // Đảm bảo cập nhật Dashboard mỗi khi chuyển sang Admin View
-  updateAdminDashboard();
+  const currentSortOrder = selectSortRevenue ? selectSortRevenue.value : 'default';
+  updateAdminDashboard(currentSortOrder);
 });
 
 // ==========================================
@@ -111,16 +189,73 @@ function renderHotelMap(matrix, highlightedRoomIds = []) {
 }
 
 // ==========================================
-// FEATURE 3: FORM VALIDATION & SUBMIT BOOKING (TASK 8 & TASK 10 INTEGRATION)
+// TASK 12: ĐỆ QUY TÍNH ĐIỂM THƯỞNG REFERRAL (RECURSION)
+// ==========================================
+
+function calculateReferralPoints(customerId, allCustomers) {
+  const customer = allCustomers.find(c => c.id === customerId);
+
+  // BASE CASE: Không tìm thấy khách hoặc không có người giới thiệu -> Trả về 0 điểm
+  if (!customer || !customer.referredBy) {
+    return 0;
+  }
+
+  // RECURSIVE STEP: 10 điểm + điểm đệ quy của người giới thiệu
+  return 10 + calculateReferralPoints(customer.referredBy, allCustomers);
+}
+
+// Render Bảng Khách Hàng lên Admin Dashboard (Task 12)
+function renderCustomerAdminTable() {
+  const tbody = document.querySelector('#admin-customer-table tbody');
+  if (!tbody) return;
+
+  tbody.innerHTML = customersData.map(cust => {
+    const points = calculateReferralPoints(cust.id, customersData);
+
+    return `
+      <tr>
+        <td><strong>${cust.id}</strong></td>
+        <td>${cust.name}</td>
+        <td>${cust.phone}</td>
+        <td>${cust.referredBy ? `<span class="badge warning">${cust.referredBy}</span>` : '<em>Không có</em>'}</td>
+        <td><strong style="color: #2563eb; font-size: 1.05rem;">${points} pts</strong></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// Tích hợp kiểm tra Referral real-time khi khách gõ Số Điện Thoại trên Form
+if (inputPhone) {
+  inputPhone.addEventListener('input', (e) => {
+    const phoneVal = e.target.value.trim();
+    const customer = customersData.find(c => c.phone === phoneVal);
+
+    if (customer) {
+      const points = calculateReferralPoints(customer.id, customersData);
+      
+      if (inputName && !inputName.value) {
+        inputName.value = customer.name;
+      }
+
+      if (points >= 20) {
+        showMessage(`🎉 Khách hàng ${customer.name} (${points} pts): Bạn được giảm 5% nhờ điểm thưởng referral!`, 'discount-badge');
+        return;
+      }
+    }
+
+    hideMessage();
+  });
+}
+
+// ==========================================
+// FEATURE 3: FORM VALIDATION & SUBMIT BOOKING (LƯU DỮ LIỆU TỰ ĐỘNG)
 // ==========================================
 bookingForm.addEventListener('submit', (e) => {
-  // Chặn hành vi reload trang mặc định của form
   e.preventDefault();
 
   const name = inputName.value.trim();
   const phone = inputPhone.value.trim();
 
-  // Validation Dữ liệu bằng DOM (Không dùng alert)
   if (!name || !phone) {
     showMessage('Vui lòng nhập đầy đủ Tên và Số điện thoại khách hàng!', 'error');
     return;
@@ -132,51 +267,77 @@ bookingForm.addEventListener('submit', (e) => {
   }
 
   try {
-    // 1. Thực thi khóa phòng gốc trên ma trận
+    let finalPrice = selectedRoom.basePrice;
+    const existingCustomer = customersData.find(c => c.phone === phone);
+    
+    if (existingCustomer) {
+      const points = calculateReferralPoints(existingCustomer.id, customersData);
+      if (points >= 20) {
+        finalPrice = finalPrice * 0.95; // Giảm 5%
+      }
+    }
+
+    // 1. Thực thi khóa phòng gốc trên ma trận (Gọi phương thức của Instance)
     selectedRoom.book();
 
     // 2. Tạo Instance Customer & Booking cho hệ thống
-    const customer = new Customer(`CUST-${Date.now().toString().slice(-4)}`, name, phone);
+    const customer = existingCustomer 
+      ? new Customer(existingCustomer.id, existingCustomer.name, existingCustomer.phone)
+      : new Customer(`CUST-${Date.now().toString().slice(-4)}`, name, phone);
+
+    // Nếu là khách mới -> Đưa vào danh sách quản lý khách hàng
+    if (!existingCustomer) {
+      customersData.push({
+        id: customer.id,
+        name: customer.name,
+        phone: customer.phone,
+        referredBy: null
+      });
+    }
+
     const booking = new Booking(
       `BK-${Date.now().toString().slice(-4)}`,
       customer,
       selectedRoom,
       new Date(),
-      new Date(Date.now() + 86400000), // 1 ngày sau
-      selectedRoom.basePrice
+      new Date(Date.now() + 86400000), 
+      finalPrice
     );
 
     system.addBooking(booking);
 
-    // =========================================================
-    // TASK 8: DEEP CLONE ĐỂ LƯU LỊCH SỬ GIAO DỊCH
-    // =========================================================
+    // 3. Snapshot Lịch sử Giao dịch
     const invoiceSnapshot = {
       bookingId: booking.id,
       createdDate: new Date().toISOString(),
-      roomSnapshot: structuredClone({
+      roomSnapshot: {
         id: selectedRoom.id,
         floor: selectedRoom.floor,
         type: selectedRoom.type,
         basePrice: selectedRoom.basePrice,
         isBooked: selectedRoom.isBooked
-      }),
-      customerSnapshot: structuredClone({
+      },
+      customerSnapshot: {
         id: customer.id,
         name: customer.name,
         phone: customer.phone
-      }),
-      totalAmount: selectedRoom.basePrice
+      },
+      totalAmount: finalPrice
     };
 
     bookingHistory.push(invoiceSnapshot);
 
-    // 3. Cập nhật UI Sơ đồ phòng & Admin Dashboard
-    showMessage(`Đặt phòng ${selectedRoom.id} thành công cho khách ${name}!`, 'success');
-    renderHotelMap(roomMatrix); 
-    updateAdminDashboard(); // TASK 10: Tự động cập nhật số liệu Admin sau khi đặt phòng
+    // 🌟 QUAN TRỌNG: LƯU TRẠNG THÁI MỚI VÀO LOCALSTORAGE
+    saveData();
 
-    // Reset Form sau 1.5s
+    // 4. Cập nhật UI
+    showMessage(`Đặt phòng ${selectedRoom.id} thành công cho khách ${name}! Total: ${finalPrice.toLocaleString('vi-VN')} VNĐ`, 'success');
+    renderHotelMap(roomMatrix); 
+    
+    const currentSortOrder = selectSortRevenue ? selectSortRevenue.value : 'default';
+    updateAdminDashboard(currentSortOrder);
+
+    // Reset Form
     setTimeout(() => {
       bookingForm.reset();
       bookingModal.classList.add('hidden');
@@ -188,14 +349,12 @@ bookingForm.addEventListener('submit', (e) => {
   }
 });
 
-// Nút Hủy Form
 btnCancelBooking.addEventListener('click', () => {
   bookingModal.classList.add('hidden');
   bookingForm.reset();
   hideMessage();
 });
 
-// Helper Functions hiển thị thông báo
 function showMessage(msg, type) {
   formMessage.textContent = msg;
   formMessage.className = `alert-message ${type}`;
@@ -236,7 +395,6 @@ function suggestAdjacentRooms(matrix, quantity) {
   return null;
 }
 
-// Bắt sự kiện Tìm phòng nhóm (Task 9)
 if (btnSuggestGroup) {
   btnSuggestGroup.addEventListener('click', () => {
     const quantity = parseInt(inputGroupQuantity.value, 10);
@@ -251,9 +409,6 @@ if (btnSuggestGroup) {
       }
 
       const highlightedIds = suggestedRooms.map(r => r.id);
-      console.log(`🎯 [TASK 9] Gợi ý dãy phòng liền kề:`, highlightedIds);
-
-      // Render lại và truyền mảng ID để tô màu vàng cam
       renderHotelMap(roomMatrix, highlightedIds);
 
     } catch (err) {
@@ -270,79 +425,178 @@ if (btnResetHighlight) {
 }
 
 // ==========================================
-// FEATURE 5: MODERN ARRAYS METHODS & ADMIN DASHBOARD (TASK 10)
+// FEATURE 5: MODERN ARRAYS METHODS, TASK 14 & ADMIN DASHBOARD
 // ==========================================
 
-/**
- * 1. Dùng filter(): Lọc ra các hóa đơn có giá trị > 2.000.000 VNĐ
- */
 function getVipInvoices(history) {
   return history.filter(invoice => invoice.totalAmount > 2000000);
 }
 
-/**
- * 2. Dùng reduce(): Tính tổng doanh thu toàn bộ hệ thống
- */
 function calculateTotalRevenue(history) {
   return history.reduce((total, invoice) => total + invoice.totalAmount, 0);
 }
 
-/**
- * 3. Dùng map(): Trích xuất ra mảng chứa "Tên khách hàng" để gửi Email tri ân
- */
 function getCustomerNameList(history) {
   return history.map(invoice => invoice.customerSnapshot.name);
 }
 
-/**
- * Cập nhật giao dịch và thống kê trên Admin Dashboard UI
- */
-function updateAdminDashboard() {
-  // A. Thống kê chỉ số (Stat Cards)
-  const totalRooms = roomMatrix.flat().length;
-  const occupiedRoomsCount = roomMatrix.flat().filter(room => room.isBooked).length;
-  
-  // TASK 10: Tính tổng doanh thu bằng reduce()
-  const totalRevenue = calculateTotalRevenue(bookingHistory);
-
-  // Cập nhật DOM Dashboard Stat Cards
-  const statCards = document.querySelectorAll('#admin-view .stat-card .stat-number');
-  if (statCards.length >= 3) {
-    statCards[0].textContent = totalRooms;            // Tổng phòng
-    statCards[1].textContent = occupiedRoomsCount;     // Phòng đang thuê
-    statCards[2].textContent = `${totalRevenue.toLocaleString('vi-VN')} VNĐ`; // Doanh thu thực tế
+function getSortedInvoicesByRevenue(history, order = 'default') {
+  if (order === 'default') {
+    return history;
   }
 
-  // B. Cập nhật Bảng lịch sử đặt phòng (Table Body)
+  return history.toSorted((a, b) => {
+    if (order === 'desc') {
+      return b.totalAmount - a.totalAmount;
+    } else {
+      return a.totalAmount - b.totalAmount;
+    }
+  });
+}
+
+/**
+ * Task ADM-01: Gom nhóm & tính tổng doanh thu theo từng loại phòng bằng reduce()
+ * @param {Array} history - Mảng bookingHistory
+ * @returns {Object} - Object chứa doanh thu từng loại { Standard, VIP, President }
+ */
+function calculateRevenueByRoomType(history) {
+  const defaultRevenue = { Standard: 0, VIP: 0, President: 0 };
+
+  return history.reduce((acc, invoice) => {
+    const roomType = invoice.roomSnapshot?.type;
+    if (roomType && acc.hasOwnProperty(roomType)) {
+      acc[roomType] += invoice.totalAmount;
+    }
+    return acc;
+  }, defaultRevenue);
+}
+
+/**
+ * Task 14: Vẽ & Cập nhật Biểu đồ Doanh thu dạng Cột bằng Chart.js
+ */
+function renderRevenueChart(history) {
+  const chartCanvas = document.getElementById('revenueChartCanvas');
+  if (!chartCanvas) return;
+
+  const revenueData = calculateRevenueByRoomType(history);
+  const labels = Object.keys(revenueData);       // ['Standard', 'VIP', 'President']
+  const dataValues = Object.values(revenueData);  // Giá trị doanh thu tương ứng
+
+  // 1. TÁI SỬ DỤNG INSTANCE (Cập nhật dữ liệu cũ để tránh lỗi Canvas already in use)
+  if (revenueChartInstance) {
+    revenueChartInstance.data.labels = labels;
+    revenueChartInstance.data.datasets[0].data = dataValues;
+    revenueChartInstance.update();
+    return;
+  }
+
+  // 2. KHỞI TẠO CHART MỚI
+  const ctx = chartCanvas.getContext('2d');
+  revenueChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Doanh thu (VNĐ)',
+        data: dataValues,
+        backgroundColor: [
+          'rgba(54, 162, 235, 0.7)', // Standard - Xanh dương
+          'rgba(255, 206, 86, 0.7)',  // VIP - Vàng
+          'rgba(255, 99, 132, 0.7)'   // President - Đỏ
+        ],
+        borderColor: [
+          'rgba(54, 162, 235, 1)',
+          'rgba(255, 206, 86, 1)',
+          'rgba(255, 99, 132, 1)'
+        ],
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: function(value) {
+              return value.toLocaleString('vi-VN') + ' VNĐ';
+            }
+          }
+        }
+      },
+      plugins: {
+        legend: {
+          display: true,
+          position: 'top'
+        },
+        title: {
+          display: true,
+          text: 'THỐNG KÊ DOANH THU THEO LOẠI PHÒNG'
+        }
+      }
+    }
+  });
+}
+
+function updateAdminDashboard(sortOrder = 'default') {
+  const totalRooms = roomMatrix.flat().length;
+  const occupiedRoomsCount = roomMatrix.flat().filter(room => room.isBooked).length;
+  const totalRevenue = calculateTotalRevenue(bookingHistory);
+
+  const statCards = document.querySelectorAll('#admin-view .stat-card .stat-number');
+  if (statCards.length >= 3) {
+    statCards[0].textContent = totalRooms;
+    statCards[1].textContent = occupiedRoomsCount;
+    statCards[2].textContent = `${totalRevenue.toLocaleString('vi-VN')} VNĐ`;
+  }
+
+  const displayedHistory = getSortedInvoicesByRevenue(bookingHistory, sortOrder);
+
   const tableBody = document.querySelector('#admin-view table.data-table tbody');
   if (tableBody) {
-    if (bookingHistory.length === 0) {
+    if (displayedHistory.length === 0) {
       tableBody.innerHTML = `<tr><td colspan="7" style="text-align:center;">Chưa có giao dịch nào</td></tr>`;
     } else {
-      tableBody.innerHTML = bookingHistory.map(invoice => `
+      tableBody.innerHTML = displayedHistory.map(invoice => `
         <tr>
           <td>#${invoice.bookingId}</td>
           <td>${invoice.customerSnapshot.name}</td>
           <td>${invoice.customerSnapshot.phone}</td>
           <td>${invoice.roomSnapshot.id}</td>
           <td>${new Date(invoice.createdDate).toLocaleDateString('vi-VN')}</td>
-          <td>${invoice.totalAmount.toLocaleString('vi-VN')} VNĐ</td>
+          <td><strong>${invoice.totalAmount.toLocaleString('vi-VN')} VNĐ</strong></td>
           <td><span class="badge success">Thành công</span></td>
         </tr>
       `).join('');
     }
   }
 
-  // C. Task 10 Debug Logs (Mở F12 để kiểm tra)
-  console.log("==========================================");
-  console.log("📊 [TASK 10 - REDUCE] Tổng doanh thu:", totalRevenue.toLocaleString('vi-VN') + " VNĐ");
-  console.log("💎 [TASK 10 - FILTER] Hóa đơn VIP (> 2M):", getVipInvoices(bookingHistory));
-  console.log("✉️ [TASK 10 - MAP] Danh sách Email tri ân:", getCustomerNameList(bookingHistory));
-  console.log("==========================================");
+  renderCustomerAdminTable();
+
+  // 🌟 Render & Cập nhật Biểu đồ Chart.js tự động
+  renderRevenueChart(bookingHistory);
+}
+
+if (selectSortRevenue) {
+  selectSortRevenue.addEventListener('change', (e) => {
+    const selectedOrder = e.target.value;
+    updateAdminDashboard(selectedOrder);
+  });
 }
 
 // ==========================================
-// 4. KHỞI CHẠY LẦN ĐẦU (Luôn ở dòng cuối cùng)
+// 6. KHỞI CHẠY LẦN ĐẦU & NỐI STATE TỪ STORAGE
 // ==========================================
+
+// Kiểm tra xem có dữ liệu trong localStorage không. 
+// Nếu không có (loadData trả về false) mới khởi tạo ma trận phòng mặc định.
+const isRestored = loadData();
+if (!isRestored) {
+  console.log("🆕 Không tìm thấy dữ liệu lưu trữ cũ. Khởi tạo ma trận phòng mặc định.");
+  roomMatrix = generateRoomMatrix(3, 5);
+}
+
+// Render giao diện lần đầu tiên
 renderHotelMap(roomMatrix);
 updateAdminDashboard();

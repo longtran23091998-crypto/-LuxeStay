@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LuxeStay - Hệ thống Quản lý Khách sạn</title>
   <link rel="stylesheet" href="style.css">
+  
+  <!-- 🌟 CDN Thư viện Chart.js (Bắt buộc cho Task 14) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
@@ -39,10 +42,10 @@
       <div class="group-search-box" style="margin-bottom: 15px; display: flex; gap: 10px; align-items: center;">
         <label for="group-quantity"><strong>Đặt cho Nhóm/Gia đình:</strong></label>
         <input type="number" id="group-quantity" min="1" max="10" placeholder="Số phòng..." style="padding: 6px; width: 100px;">
-        <button id="btn-suggest-group" style="padding: 6px 12px; background: #2563eb; color: white; border: none; borderRadius: 4px; cursor: pointer;">
+        <button id="btn-suggest-group" style="padding: 6px 12px; background: #2563eb; color: white; border: none; border-radius: 4px; cursor: pointer;">
           🔍 Tìm phòng liền kề
         </button>
-        <button id="btn-reset-highlight" style="padding: 6px 12px; background: #6b7280; color: white; border: none; borderRadius: 4px; cursor: pointer;">
+        <button id="btn-reset-highlight" style="padding: 6px 12px; background: #6b7280; color: white; border: none; border-radius: 4px; cursor: pointer;">
           Đặt lại sơ đồ
         </button>
       </div>
@@ -99,9 +102,28 @@
         </div>
       </div>
 
-      <!-- Lịch sử đặt phòng -->
-      <div class="table-title">
-        <h3>Lịch Sử Đặt Phòng</h3>
+      <!-- 🌟 TASK 14: BIỂU ĐỒ THỐNG KÊ DOANH THU THEO LOẠI PHÒNG (CHART.JS) -->
+      <div class="chart-wrapper" style="background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 30px;">
+        <div style="position: relative; height: 320px; width: 100%;">
+          <canvas id="revenueChartCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- TASK 11: Lịch sử đặt phòng + Dropdown Sắp xếp Doanh thu -->
+      <div class="table-header-actions" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <div class="table-title">
+          <h3>Lịch Sử Đặt Phòng</h3>
+        </div>
+        
+        <!-- Dropdown chọn kiểu sắp xếp -->
+        <div class="sort-box" style="display: flex; align-items: center; gap: 8px;">
+          <label for="select-sort-revenue"><strong>Sắp xếp:</strong></label>
+          <select id="select-sort-revenue" style="padding: 6px 12px; border-radius: 4px; border: 1px solid #ccc; background-color: #fff; cursor: pointer;">
+            <option value="default">Mới nhất (Mặc định)</option>
+            <option value="desc">Giá trị: Cao → Thấp (Top Doanh thu)</option>
+            <option value="asc">Giá trị: Thấp → Cao</option>
+          </select>
+        </div>
       </div>
       
       <div class="table-responsive-wrapper">
@@ -127,6 +149,27 @@
               <td>800.000 VNĐ</td>
               <td><span class="badge success">Thành công</span></td>
             </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-title" style="margin-top: 30px;">
+        <h3>👥 Danh Sách Khách Hàng & Điểm Referral (Task 12)</h3>
+      </div>
+
+      <div class="table-responsive-wrapper">
+        <table class="data-table" id="admin-customer-table">
+          <thead>
+            <tr>
+              <th>Mã KH</th>
+              <th>Tên Khách Hàng</th>
+              <th>Số Điện Thoại</th>
+              <th>Mã Người Giới Thiệu</th>
+              <th>Điểm Thưởng (Recursion)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- JS sẽ render dữ liệu đệ quy vào đây -->
           </tbody>
         </table>
       </div>
