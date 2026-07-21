@@ -181,3 +181,27 @@ export class BookingSystem {
     return [...this.#bookings];
   }
 }
+/**
+ * ==========================================
+ * HELPER FUNCTION: Sinh Ma trận Phòng 2D
+ * ==========================================
+ */
+export function generateRoomMatrix(totalFloors = 3, roomsPerFloor = 5) {
+  const matrix = [];
+
+  for (let f = 1; f <= totalFloors; f++) {
+    const floorArray = [];
+    for (let r = 1; r <= roomsPerFloor; r++) {
+      const roomId = `P${f * 100 + r}`;
+      const roomType = f >= 3 ? "VIP" : "Standard";
+      const basePrice = f >= 3 ? 1500000 : 800000;
+
+      // Khởi tạo Instance mới
+      const roomInstance = new Room(roomId, roomType, f, basePrice);
+      floorArray.push(roomInstance);
+    }
+    matrix.push(floorArray);
+  }
+
+  return matrix;
+}
