@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LuxeStay - Hệ thống Quản lý Khách sạn</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 1. HEADER & NAVIGATION -->
+  <header class="app-header">
+    <div class="logo">
+      <h1>🏨 LuxeStay</h1>
+    </div>
+    <nav class="app-nav">
+      <ul>
+        <li>
+          <button id="btn-view-client" class="nav-btn active">View Khách Hàng</button>
+        </li>
+        <li>
+          <button id="btn-view-admin" class="nav-btn">View Admin</button>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="main-content">
+
+    <!-- 2. CLIENT VIEW (Sơ đồ phòng đặt) -->
+    <section id="client-view" class="view-section">
+      <div class="section-header">
+        <h2>Sơ Đồ Phòng Khách Sạn</h2>
+        <p>Chọn phòng để tiến hành đặt dịch vụ</p>
+      </div>
+
+      <!-- Sơ đồ phòng dùng CSS Grid -->
+      <div id="room-matrix-grid" class="room-grid">
+        <!-- JS sẽ inject các thẻ Room Card vào đây -->
+        <div class="room-card available">
+          <h3>P101</h3>
+          <p class="room-type">Standard</p>
+          <p class="room-price">800.000 VNĐ</p>
+          <span class="status-badge">Trống</span>
+        </div>
+        <div class="room-card booked">
+          <h3>P102</h3>
+          <p class="room-type">Standard</p>
+          <p class="room-price">800.000 VNĐ</p>
+          <span class="status-badge">Đã đặt</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ADMIN VIEW (Dashboard & Bảng giao dịch) -->
+    <section id="admin-view" class="view-section hidden">
+      <div class="section-header">
+        <h2>Admin Dashboard</h2>
+        <p>Quản lý doanh thu và lịch sử giao dịch</p>
+      </div>
+
+      <!-- Dashboard Cards (Dùng CSS Grid Auto-fit) -->
+      <div class="dashboard-stats">
+        <div class="stat-card">
+          <h4>Tổng Phòng</h4>
+          <p class="stat-number">15</p>
+        </div>
+        <div class="stat-card">
+          <h4>Phòng Đang Thuê</h4>
+          <p class="stat-number">5</p>
+        </div>
+        <div class="stat-card">
+          <h4>Doanh Thu Dự Kiến</h4>
+          <p class="stat-number">12.500.000 VNĐ</p>
+        </div>
+      </div>
+
+      <!-- Lịch sử đặt phòng (Dùng Thẻ <table> chuẩn) -->
+      <div class="table-title">
+        <h3>Lịch Sử Đặt Phòng</h3>
+      </div>
+      
+      <!-- Bọc div wrapper để kích hoạt overflow-x: auto trên Mobile -->
+      <div class="table-responsive-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã Đặt Phòng</th>
+              <th>Khách Hàng</th>
+              <th>Số Điện Thoại</th>
+              <th>Mã Phòng</th>
+              <th>Ngày Check-in</th>
+              <th>Tổng Tiền</th>
+              <th>Trạng Thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>#BK-89A1</td>
+              <td>Nguyễn Văn A</td>
+              <td>0901234567</td>
+              <td>P101</td>
+              <td>2026-07-21</td>
+              <td>800.000 VNĐ</td>
+              <td><span class="badge success">Thành công</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Thêm tập tin Script chính -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
