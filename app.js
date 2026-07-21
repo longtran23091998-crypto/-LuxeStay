@@ -48,6 +48,9 @@ btnViewAdmin.addEventListener('click', () => {
   clientView.classList.add('hidden');
   btnViewAdmin.classList.add('active');
   btnViewClient.classList.remove('active');
+  
+  // Đảm bảo cập nhật Dashboard mỗi khi chuyển sang Admin View
+  updateAdminDashboard();
 });
 
 // ==========================================
@@ -59,7 +62,7 @@ function renderHotelMap(matrix, highlightedRoomIds = []) {
 
   const htmlContent = matrix.map(floor => {
     return floor.map(room => {
-      // Kiếm tra xem phòng có nằm trong danh sách gợi ý highlight không
+      // Kiểm tra xem phòng có nằm trong danh sách gợi ý highlight không
       const isHighlighted = highlightedRoomIds.includes(room.id);
       
       let statusClass = room.isBooked ? 'booked bg-red' : 'available bg-green';
@@ -108,7 +111,7 @@ function renderHotelMap(matrix, highlightedRoomIds = []) {
 }
 
 // ==========================================
-// FEATURE 3: FORM VALIDATION & SUBMIT BOOKING (TASK 8)
+// FEATURE 3: FORM VALIDATION & SUBMIT BOOKING (TASK 8 & TASK 10 INTEGRATION)
 // ==========================================
 bookingForm.addEventListener('submit', (e) => {
   // Chặn hành vi reload trang mặc định của form
@@ -146,7 +149,7 @@ bookingForm.addEventListener('submit', (e) => {
     system.addBooking(booking);
 
     // =========================================================
-    // TASK 8: DEEP CLONE ĐỂ LƯU LỊCH SỬ GIAO DỊCH (GHOST CART TRAP)
+    // TASK 8: DEEP CLONE ĐỂ LƯU LỊCH SỬ GIAO DỊCH
     // =========================================================
     const invoiceSnapshot = {
       bookingId: booking.id,
@@ -168,25 +171,10 @@ bookingForm.addEventListener('submit', (e) => {
 
     bookingHistory.push(invoiceSnapshot);
 
-    // TEST CASE CHỨNG MINH TASK 8
-    console.log("--------------------------------------------------");
-    console.log("📸 [TASK 8 TEST] Hóa đơn snapshot vừa lưu vào bookingHistory:");
-    console.dir(bookingHistory[bookingHistory.length - 1]);
-
-    const originalPrice = selectedRoom.basePrice;
-    selectedRoom.basePrice = 99999999; 
-    console.warn(`⚠️ [HỆ THỐNG] Cố tình tăng giá phòng ${selectedRoom.id} trên sơ đồ thành: 99.999.999 VNĐ`);
-
-    const savedInvoice = bookingHistory[bookingHistory.length - 1];
-    console.log(`✅ [KIỂM TRA] Giá phòng trong Hóa đơn cũ: ${savedInvoice.roomSnapshot.basePrice.toLocaleString('vi-VN')} VNĐ`);
-    console.log(`🔥 Kết luận: Giá trong hóa đơn ${savedInvoice.roomSnapshot.basePrice !== selectedRoom.basePrice ? 'KHÔNG BỊ BẮN/BIẾN ĐỔI THEO (THÀNH CÔNG!)' : 'BỊ LỖI THAM CHIẾU!'}`);
-
-    selectedRoom.basePrice = originalPrice;
-    console.log("--------------------------------------------------");
-
-    // 3. Cập nhật UI
+    // 3. Cập nhật UI Sơ đồ phòng & Admin Dashboard
     showMessage(`Đặt phòng ${selectedRoom.id} thành công cho khách ${name}!`, 'success');
     renderHotelMap(roomMatrix); 
+    updateAdminDashboard(); // TASK 10: Tự động cập nhật số liệu Admin sau khi đặt phòng
 
     // Reset Form sau 1.5s
     setTimeout(() => {
@@ -248,9 +236,7 @@ function suggestAdjacentRooms(matrix, quantity) {
   return null;
 }
 
-// ==========================================
-// BẮT SỰ KIỆN TÌM PHÒNG NHÓM (TASK 9)
-// ==========================================
+// Bắt sự kiện Tìm phòng nhóm (Task 9)
 if (btnSuggestGroup) {
   btnSuggestGroup.addEventListener('click', () => {
     const quantity = parseInt(inputGroupQuantity.value, 10);
@@ -284,6 +270,79 @@ if (btnResetHighlight) {
 }
 
 // ==========================================
+// FEATURE 5: MODERN ARRAYS METHODS & ADMIN DASHBOARD (TASK 10)
+// ==========================================
+
+/**
+ * 1. Dùng filter(): Lọc ra các hóa đơn có giá trị > 2.000.000 VNĐ
+ */
+function getVipInvoices(history) {
+  return history.filter(invoice => invoice.totalAmount > 2000000);
+}
+
+/**
+ * 2. Dùng reduce(): Tính tổng doanh thu toàn bộ hệ thống
+ */
+function calculateTotalRevenue(history) {
+  return history.reduce((total, invoice) => total + invoice.totalAmount, 0);
+}
+
+/**
+ * 3. Dùng map(): Trích xuất ra mảng chứa "Tên khách hàng" để gửi Email tri ân
+ */
+function getCustomerNameList(history) {
+  return history.map(invoice => invoice.customerSnapshot.name);
+}
+
+/**
+ * Cập nhật giao dịch và thống kê trên Admin Dashboard UI
+ */
+function updateAdminDashboard() {
+  // A. Thống kê chỉ số (Stat Cards)
+  const totalRooms = roomMatrix.flat().length;
+  const occupiedRoomsCount = roomMatrix.flat().filter(room => room.isBooked).length;
+  
+  // TASK 10: Tính tổng doanh thu bằng reduce()
+  const totalRevenue = calculateTotalRevenue(bookingHistory);
+
+  // Cập nhật DOM Dashboard Stat Cards
+  const statCards = document.querySelectorAll('#admin-view .stat-card .stat-number');
+  if (statCards.length >= 3) {
+    statCards[0].textContent = totalRooms;            // Tổng phòng
+    statCards[1].textContent = occupiedRoomsCount;     // Phòng đang thuê
+    statCards[2].textContent = `${totalRevenue.toLocaleString('vi-VN')} VNĐ`; // Doanh thu thực tế
+  }
+
+  // B. Cập nhật Bảng lịch sử đặt phòng (Table Body)
+  const tableBody = document.querySelector('#admin-view table.data-table tbody');
+  if (tableBody) {
+    if (bookingHistory.length === 0) {
+      tableBody.innerHTML = `<tr><td colspan="7" style="text-align:center;">Chưa có giao dịch nào</td></tr>`;
+    } else {
+      tableBody.innerHTML = bookingHistory.map(invoice => `
+        <tr>
+          <td>#${invoice.bookingId}</td>
+          <td>${invoice.customerSnapshot.name}</td>
+          <td>${invoice.customerSnapshot.phone}</td>
+          <td>${invoice.roomSnapshot.id}</td>
+          <td>${new Date(invoice.createdDate).toLocaleDateString('vi-VN')}</td>
+          <td>${invoice.totalAmount.toLocaleString('vi-VN')} VNĐ</td>
+          <td><span class="badge success">Thành công</span></td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  // C. Task 10 Debug Logs (Mở F12 để kiểm tra)
+  console.log("==========================================");
+  console.log("📊 [TASK 10 - REDUCE] Tổng doanh thu:", totalRevenue.toLocaleString('vi-VN') + " VNĐ");
+  console.log("💎 [TASK 10 - FILTER] Hóa đơn VIP (> 2M):", getVipInvoices(bookingHistory));
+  console.log("✉️ [TASK 10 - MAP] Danh sách Email tri ân:", getCustomerNameList(bookingHistory));
+  console.log("==========================================");
+}
+
+// ==========================================
 // 4. KHỞI CHẠY LẦN ĐẦU (Luôn ở dòng cuối cùng)
 // ==========================================
 renderHotelMap(roomMatrix);
+updateAdminDashboard();
