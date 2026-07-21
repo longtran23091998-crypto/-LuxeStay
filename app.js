@@ -42,9 +42,9 @@ function saveData() {
     localStorage.setItem(STORAGE_KEYS.ROOM_MATRIX, JSON.stringify(roomMatrix));
     localStorage.setItem(STORAGE_KEYS.BOOKING_HISTORY, JSON.stringify(bookingHistory));
     localStorage.setItem(STORAGE_KEYS.CUSTOMERS_DATA, JSON.stringify(customersData));
-    console.log("💾 [STORAGE] Đã lưu dữ liệu thành công xuống localStorage!");
+    console.log("[STORAGE] Đã lưu dữ liệu thành công xuống localStorage!");
   } catch (error) {
-    console.error("❌ [STORAGE] Lỗi khi lưu dữ liệu xuống localStorage:", error);
+    console.error("[STORAGE] Lỗi khi lưu dữ liệu xuống localStorage:", error);
   }
 }
 
@@ -78,10 +78,10 @@ function loadData() {
       bookingHistory = JSON.parse(rawHistoryJSON);
     }
 
-    console.log("🔄 [STORAGE] Đã khôi phục thành công các Instance từ localStorage!");
+    console.log("[STORAGE] Đã khôi phục thành công các Instance từ localStorage!");
     return true;
   } catch (error) {
-    console.error("❌ [STORAGE] Lỗi khi khôi phục dữ liệu từ localStorage:", error);
+    console.error("[STORAGE] Lỗi khi khôi phục dữ liệu từ localStorage:", error);
     return false;
   }
 }
@@ -148,7 +148,7 @@ function renderHotelMap(matrix, highlightedRoomIds = []) {
 
       if (isHighlighted) {
         statusClass = 'highlight bg-highlight';
-        statusText = '⭐ Gợi ý';
+        statusText = 'Gợi ý';
       }
 
       return `
@@ -238,7 +238,7 @@ if (inputPhone) {
       }
 
       if (points >= 20) {
-        showMessage(`🎉 Khách hàng ${customer.name} (${points} pts): Bạn được giảm 5% nhờ điểm thưởng referral!`, 'discount-badge');
+        showMessage(`Khách hàng ${customer.name} (${points} pts): Bạn được giảm 5% nhờ điểm thưởng referral!`, 'discount-badge');
         return;
       }
     }
@@ -327,7 +327,7 @@ bookingForm.addEventListener('submit', (e) => {
 
     bookingHistory.push(invoiceSnapshot);
 
-    // 🌟 QUAN TRỌNG: LƯU TRẠNG THÁI MỚI VÀO LOCALSTORAGE
+    // QUAN TRỌNG: LƯU TRẠNG THÁI MỚI VÀO LOCALSTORAGE
     saveData();
 
     // 4. Cập nhật UI
@@ -574,7 +574,7 @@ function updateAdminDashboard(sortOrder = 'default') {
 
   renderCustomerAdminTable();
 
-  // 🌟 Render & Cập nhật Biểu đồ Chart.js tự động
+  // Render & Cập nhật Biểu đồ Chart.js tự động
   renderRevenueChart(bookingHistory);
 }
 
